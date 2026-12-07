@@ -1,6 +1,12 @@
 from flask_wtf import FlaskForm
-from wtforms import StringField, PasswordField
-from wtforms.fields.core import FieldList, FormField, RadioField, SelectField
+from wtforms import (
+    FieldList,
+    FormField,
+    PasswordField,
+    RadioField,
+    SelectField,
+    StringField,
+)
 from wtforms.validators import DataRequired, Length
 
 class UserAddForm(FlaskForm):

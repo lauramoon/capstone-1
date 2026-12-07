@@ -1,6 +1,7 @@
 from flask import render_template, flash, redirect, session, g
 from sqlalchemy.exc import IntegrityError
 from app import app, CURR_USER_KEY
+from models.model import db
 from models.user import User
 from forms import UserAddForm, LoginForm
 
@@ -11,7 +12,7 @@ def add_user_to_g():
     """If we're logged in, add curr user to Flask global."""
 
     if CURR_USER_KEY in session:
-        g.user = User.query.get(session[CURR_USER_KEY])
+        g.user = db.session.get(User, session[CURR_USER_KEY])
 
     else:
         g.user = None

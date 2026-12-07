@@ -1,4 +1,7 @@
 __pycache__
 /venv
 .vscode
+.idea/
+.junie/
 config.py
+.test-database.ini

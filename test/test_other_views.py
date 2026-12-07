@@ -6,10 +6,15 @@
 
 
 import os
+from test.settings import load_test_environment
+
+load_test_environment()
+
 from unittest import TestCase
 from models.model import db, connect_db
 from models.user import User
 from models.quiz import Quiz
+from sqlalchemy import delete, select
 from add_questions import add_questions
 
 
@@ -26,8 +31,9 @@ app.config['DEBUG_TB_HOSTS'] = ['dont-show-debug-toolbar']
 # Create tables once for all tests --- in each test, we'll delete the data
 # and create fresh new clean test data
 
-db.drop_all()
-db.create_all()
+with app.app_context():
+    db.drop_all()
+    db.create_all()
 
 # Don't have WTForms use CSRF at all, since it's a pain to test
 
@@ -56,9 +62,14 @@ class AcctViewTestCase(TestCase):
     def setUp(self):
         """Clear any errors, clear tables, add user and 2 quizzes, create test client."""
 
+        app_context = app.app_context()
+        app_context.push()
+        self.addCleanup(app_context.pop)
+        self.addCleanup(db.session.remove)
+
         db.session.rollback()
-        User.query.delete()
-        Quiz.query.delete()
+        db.session.execute(delete(User))
+        db.session.execute(delete(Quiz))
 
         self.testuser = User.signup(username="setupuser",
                                     password="testuser")
@@ -109,7 +120,7 @@ class AcctViewTestCase(TestCase):
             with c.session_transaction() as sess:
                 sess[CURR_USER_KEY] = self.testuser.id
 
-            q = Quiz.query.first()
+            q = db.session.scalars(select(Quiz)).first()
             resp = c.get(f'/quiz/{q.id}')
             html = resp.get_data(as_text=True)
 
@@ -129,7 +140,7 @@ class AcctViewTestCase(TestCase):
                 if CURR_USER_KEY in sess:
                     del sess[CURR_USER_KEY]
 
-            q = Quiz.query.first()
+            q = db.session.scalars(select(Quiz)).first()
             resp = c.get(f'/quiz/{q.id}')
             html = resp.get_data(as_text=True)
 
@@ -144,7 +155,7 @@ class AcctViewTestCase(TestCase):
                 if CURR_USER_KEY in sess:
                     del sess[CURR_USER_KEY]
 
-            q = Quiz.query.first()
+            q = db.session.scalars(select(Quiz)).first()
             resp = c.get(f'/quiz/{q.id}', follow_redirects=True)
             html = resp.get_data(as_text=True)
 
@@ -162,7 +173,7 @@ class AcctViewTestCase(TestCase):
             with c.session_transaction() as sess:
                 sess[CURR_USER_KEY] = self.testuser.id
 
-            q = Quiz.query.first()
+            q = db.session.scalars(select(Quiz)).first()
             resp = c.post(f'/quiz/{q.id}', data=ANSWERS_INCOMPLETE)
             html = resp.get_data(as_text=True)
 
@@ -181,7 +192,7 @@ class AcctViewTestCase(TestCase):
             with c.session_transaction() as sess:
                 sess[CURR_USER_KEY] = self.testuser.id
 
-            quiz = Quiz.query.first()
+            quiz = db.session.scalars(select(Quiz)).first()
             resp = c.post(f'/quiz/{quiz.id}', data=ANSWERS)
             html = resp.get_data(as_text=True)
 

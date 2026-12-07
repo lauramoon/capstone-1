@@ -1,0 +1,10 @@
+Flask
+Flask-Bcrypt
+Flask-DebugToolbar
+Flask-SQLAlchemy
+Flask-WTF
+gunicorn
+psycopg[binary]
+requests
+SQLAlchemy
+WTForms

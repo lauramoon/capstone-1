@@ -1,7 +1,9 @@
 """General website routes"""
 
 from flask import render_template
+from sqlalchemy import select
 from app import app
+from models.model import db
 from models.quiz import Quiz
 
 
@@ -9,7 +11,9 @@ from models.quiz import Quiz
 def show_homepage():
     """Show homepage with links to quizzes available to anyone"""
 
-    quizzes = Quiz.query.order_by(Quiz.id).limit(5).all()
+    quizzes = db.session.scalars(
+        select(Quiz).order_by(Quiz.id).limit(5)
+    ).all()
     return render_template('index.html', quizzes=quizzes)
 
 

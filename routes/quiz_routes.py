@@ -3,7 +3,8 @@
 from functools import wraps
 from flask import render_template, flash, redirect, session, g
 from app import app, CURR_USER_KEY
-from models.user import db, User
+from models.model import db
+from models.user import User
 from models.quiz import Quiz
 from forms import QuizCreationForm
 import routes.route_helpers as r
@@ -15,7 +16,7 @@ def add_user_to_g():
     """If we're logged in, add curr user to Flask global."""
 
     if CURR_USER_KEY in session:
-        g.user = User.query.get(session[CURR_USER_KEY])
+        g.user = db.session.get(User, session[CURR_USER_KEY])
 
     else:
         g.user = None
@@ -37,7 +38,7 @@ def checkuser(func):
 def show_quiz(num):
     """Return quiz with specified id"""
 
-    quiz = Quiz.query.get_or_404(num)
+    quiz = db.get_or_404(Quiz, num)
 
     # Only logged-in users may access quizzes beyond the first 5 general qizzes
     if not g.user and (quiz.num_by_family > 5 or quiz.family != 'general'):

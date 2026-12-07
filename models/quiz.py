@@ -1,6 +1,7 @@
 """SQLAlchemy models for quiz and quiz questions"""
 
 from datetime import datetime
+from sqlalchemy import func, select
 from models.model import db
 from models.quiz_attempt import QuestionAttempt
 import sys
@@ -19,7 +20,10 @@ def num_by_family(context):
     are already in the database"""
 
     family = context.get_current_parameters()['family']
-    return len(Quiz.query.filter(Quiz.family==family).all()) + 1
+    quizzes_in_family = db.session.scalar(
+        select(func.count(Quiz.id)).where(Quiz.family == family)
+    )
+    return quizzes_in_family + 1
 
 
 class Quiz(db.Model):
@@ -63,6 +67,13 @@ class Quiz(db.Model):
     attempts = db.relationship(
         'QuizAttempt',
         backref='quiz'
+    )
+
+    taken_by = db.relationship(
+        'User',
+        secondary='quiz_attempts',
+        back_populates='quizzes',
+        viewonly=True
     )
 
     @classmethod

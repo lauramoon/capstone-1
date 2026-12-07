@@ -6,7 +6,12 @@
 
 
 import os
+from test.settings import load_test_environment
+
+load_test_environment()
+
 from unittest import TestCase
+from sqlalchemy import delete, select
 from models.user import db, User
 from models.quiz import Quiz, Question
 from add_questions import add_questions
@@ -23,8 +28,9 @@ from app import app
 # Create tables once for all tests --- in each test, we'll delete the data
 # and create fresh new clean test data
 
-db.drop_all()
-db.create_all()
+with app.app_context():
+    db.drop_all()
+    db.create_all()
 
 class QuizModelTestCase(TestCase):
     """Test quiz model."""
@@ -32,10 +38,15 @@ class QuizModelTestCase(TestCase):
     def setUp(self):
         """Clear any errors, clear tables, add test quizzes, create test client."""
 
+        app_context = app.app_context()
+        app_context.push()
+        self.addCleanup(app_context.pop)
+        self.addCleanup(db.session.remove)
+
         db.session.rollback()
-        User.query.delete()
-        Quiz.query.delete()
-        Question.query.delete()
+        db.session.execute(delete(User))
+        db.session.execute(delete(Quiz))
+        db.session.execute(delete(Question))
 
         add_questions('test/test_quiz_questions.csv', 'test family')
 
@@ -51,9 +62,16 @@ class QuizModelTestCase(TestCase):
         self.assertEqual(len(q.questions), 0)
         self.assertEqual(q.num_questions, 10)
         self.assertEqual(q.family, 'Test2 family')
-        self.assertEqual(len(Quiz.query.all()), 3)
-        self.assertEqual(len(Quiz.query.filter(Quiz.family=='Test2 family').all()), 1)
-        self.assertEqual(len(Quiz.query.filter(Quiz.family=='test family').all()), 2)
+        quizzes = db.session.scalars(select(Quiz)).all()
+        test2_quizzes = db.session.scalars(
+            select(Quiz).where(Quiz.family == 'Test2 family')
+        ).all()
+        test_family_quizzes = db.session.scalars(
+            select(Quiz).where(Quiz.family == 'test family')
+        ).all()
+        self.assertEqual(len(quizzes), 3)
+        self.assertEqual(len(test2_quizzes), 1)
+        self.assertEqual(len(test_family_quizzes), 2)
         self.assertEqual(q.num_by_family, 1)
 
     def test_question_model(self):
@@ -80,8 +98,12 @@ class QuizModelTestCase(TestCase):
         self.assertEqual(qq.correct_answer, 'right answer')
         self.assertEqual(qq.wrong_answer_2, 'wrong too')
         self.assertEqual(qq.search_slug, 'test+slug')
-        self.assertEqual(len(Question.query.all()), 30)
-        self.assertEqual(len(Question.query.filter(Question.url=='test_url').all()), 10)
+        questions = db.session.scalars(select(Question)).all()
+        test_questions = db.session.scalars(
+            select(Question).where(Question.url == 'test_url')
+        ).all()
+        self.assertEqual(len(questions), 30)
+        self.assertEqual(len(test_questions), 10)
         self.assertEqual(len(qq.part_of), 1)
         self.assertEqual(qq.part_of[0].id, q.id)
 

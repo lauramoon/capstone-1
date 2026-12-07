@@ -6,9 +6,14 @@
 
 
 import os
+from test.settings import load_test_environment
+
+load_test_environment()
+
 from unittest import TestCase
 from models.model import db, connect_db
 from models.user import User
+from sqlalchemy import delete, select
 from sqlalchemy.exc import IntegrityError, InvalidRequestError
 
 
@@ -25,8 +30,9 @@ app.config['DEBUG_TB_HOSTS'] = ['dont-show-debug-toolbar']
 # Create tables once for all tests --- in each test, we'll delete the data
 # and create fresh new clean test data
 
-db.drop_all()
-db.create_all()
+with app.app_context():
+    db.drop_all()
+    db.create_all()
 
 # Data for creating second user
 
@@ -51,8 +57,13 @@ class AcctViewTestCase(TestCase):
     def setUp(self):
         """Clear any errors, clear tables, add user, create test client."""
 
+        app_context = app.app_context()
+        app_context.push()
+        self.addCleanup(app_context.pop)
+        self.addCleanup(db.session.remove)
+
         db.session.rollback()
-        User.query.delete()
+        db.session.execute(delete(User))
 
         self.client = app.test_client()
 
@@ -88,7 +99,7 @@ class AcctViewTestCase(TestCase):
 
             self.assertEqual(resp.status_code, 302)
 
-            users = User.query.all()
+            users = db.session.scalars(select(User)).all()
             self.assertEqual(len(users), 2)
 
     def test_add_user_success_redirect(self):
@@ -123,7 +134,7 @@ class AcctViewTestCase(TestCase):
                 self.assertEqual(resp.status_code, 200)
                 self.assertIn ('alert-danger z-depth-2">Username setupuser already taken</div>', html)
 
-                users = User.query.all()
+                users = db.session.scalars(select(User)).all()
                 self.assertEqual(len(users), 1)
 
 

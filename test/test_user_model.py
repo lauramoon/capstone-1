@@ -6,7 +6,12 @@
 
 
 import os
+from test.settings import load_test_environment
+
+load_test_environment()
+
 from unittest import TestCase
+from sqlalchemy import delete
 from models.user import db, User
 from sqlalchemy.exc import IntegrityError
 
@@ -22,8 +27,9 @@ from app import app
 # Create tables once for all tests --- in each test, we'll delete the data
 # and create fresh new clean test data
 
-db.drop_all()
-db.create_all()
+with app.app_context():
+    db.drop_all()
+    db.create_all()
 
 # Data for creating user
 
@@ -38,8 +44,13 @@ class UserModelTestCase(TestCase):
     def setUp(self):
         """Clear any errors, clear tables, create test client."""
 
+        app_context = app.app_context()
+        app_context.push()
+        self.addCleanup(app_context.pop)
+        self.addCleanup(db.session.remove)
+
         db.session.rollback()
-        User.query.delete()
+        db.session.execute(delete(User))
 
         self.client = app.test_client()
 

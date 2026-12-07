@@ -1,6 +1,7 @@
 """Functions to process data for routes"""
 import random
 from flask import g
+from sqlalchemy import select
 from models.user import db
 from models.quiz import Quiz
 from models.quiz_attempt import QuizAttempt, QuestionAttempt
@@ -80,12 +81,16 @@ def save_quiz_results(results, score, quiz):
 def get_quiz_families():
     """Get quizzes grouped by plant family"""
 
-    families = Quiz.query.with_entities(Quiz.family).group_by(Quiz.family)
+    families = db.session.scalars(
+        select(Quiz.family).group_by(Quiz.family)
+    ).all()
     quiz_families = []
     for family in families:
         quiz_family = {}
-        quiz_family['name'] = family[0]
-        quiz_family['quizzes'] = Quiz.query.filter(Quiz.family==family[0])
+        quiz_family['name'] = family
+        quiz_family['quizzes'] = db.session.scalars(
+            select(Quiz).where(Quiz.family == family)
+        ).all()
         quiz_families.append(quiz_family)
     quiz_families.reverse()
     return quiz_families
@@ -98,10 +103,12 @@ def get_latest_attempts():
     for quiz in g.user.quizzes:
         attempt = {}
         attempt['quiz'] = quiz
-        attempts = QuizAttempt.query.filter(
-            QuizAttempt.quiz_id==quiz.id, 
-            QuizAttempt.user_id==g.user.id
-            ).order_by(QuizAttempt.timestamp.desc()).all()
+        attempts = db.session.scalars(
+            select(QuizAttempt).where(
+                QuizAttempt.quiz_id == quiz.id,
+                QuizAttempt.user_id == g.user.id
+            ).order_by(QuizAttempt.timestamp.desc())
+        ).all()
 
         attempt['num_attempts'] = len(attempts)
         latest = attempts[0]

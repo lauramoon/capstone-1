@@ -1,8 +1,8 @@
 ## Plant Quizzes
 
-This repo contains the files for my first capstone project. It is a web app that provides quizzes to test the user's ability to recognize images of plants. 
+This repo contains the files for my first capstone project from the 2021 Springboard Software Engineering Bootcamp. It contains the code for a web app that provides quizzes to test the user's ability to recognize images of plants.
 
-A live version of the app is deployed on Heroku here: https://plant-quizzes.herokuapp.com/.
+There is no longer a live version of this app. When it existed, it had the features described below.
 
 ### Website Content
 
@@ -30,14 +30,14 @@ On the frontend, the Materialize framework (https://materializecss.com)  takes c
 
 If you're curious, [proposal.md](proposal.md) has more details on the original plan.
 
-### To Use
+### To Use Locally
 
-The app is running at https://plant-quizzes.herokuapp.com/.
-
-If you prefer to run it on your own machine:
-
-- Clone this repo.
-- Create a postgres database named plant_quizzes. (The tests require one named plant_quizzes_test.)
-- Install Flask and the packages in requirements.txt.
-- Run seed.py to populate the database with 17 pre-made quizzes.
-- Start Flask and have fun!
+- Install Python 3.13 and PostgreSQL, then clone this repo.
+- Create PostgreSQL databases named `plant_quizzes` and `plant_quizzes_test`.
+- Copy `.test-database.ini.example` to `.test-database.ini` (for example, with `Copy-Item .test-database.ini.example .test-database.ini`) and set your local PostgreSQL connection details there. This file is ignored by Git; test modules load it automatically, including when started with PyCharm's gutter run button. Existing `PGHOST`, `PGPORT`, `PGUSER`, or `PGPASSWORD` environment variables take precedence.
+- In PyCharm, use the project root as the test run configuration's working directory because some tests load CSV fixtures by relative path.
+- Tests always target `plant_quizzes_test` and drop/recreate its tables, so never point the test configuration at a database with data you need to keep.
+- From the project root, create and activate a virtual environment using Python 3.13.
+- Install the locked dependencies with `python -m pip install -r requirements.txt`.
+- Make sure `DATABASE_URL` points to `plant_quizzes` before running `python seed.py`. The seed script drops and recreates tables in the configured database.
+- Start the app from the project root with `flask --app app run`.

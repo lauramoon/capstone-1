@@ -1,6 +1,7 @@
 """User model"""
 
 from flask_bcrypt import Bcrypt
+from sqlalchemy import select
 from models.model import db
 from models.quiz_attempt import QuizAttempt
 
@@ -35,8 +36,9 @@ class User(db.Model):
 
     quizzes = db.relationship(
         'Quiz',
-        secondary="quiz_attempts",
-        backref='taken_by'
+        secondary='quiz_attempts',
+        back_populates='taken_by',
+        viewonly=True
     )
 
     attempts = db.relationship(
@@ -77,7 +79,7 @@ class User(db.Model):
         If can't find matching user (or if password is wrong), returns False.
         """
 
-        user = cls.query.filter_by(username=username).first()
+        user = db.session.scalar(select(cls).where(cls.username == username))
 
         if user:
             is_auth = bcrypt.check_password_hash(user.password, password)

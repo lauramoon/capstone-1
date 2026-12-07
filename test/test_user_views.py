@@ -6,8 +6,13 @@
 
 
 import os
+from test.settings import load_test_environment
+
+load_test_environment()
+
 from unittest import TestCase
 from flask import appcontext_pushed, g
+from sqlalchemy import delete, select
 from models.model import db, connect_db
 from models.user import User
 from models.quiz import Quiz
@@ -29,8 +34,9 @@ app.config['DEBUG_TB_HOSTS'] = ['dont-show-debug-toolbar']
 # Create tables once for all tests --- in each test, we'll delete the data
 # and create fresh new clean test data
 
-db.drop_all()
-db.create_all()
+with app.app_context():
+    db.drop_all()
+    db.create_all()
 
 # Don't have WTForms use CSRF at all, since it's a pain to test
 
@@ -44,16 +50,21 @@ class UserViewTestCase(TestCase):
         """Clear any errors, clear tables, add user and 2 quizzes, 
         create test client."""
 
+        app_context = app.app_context()
+        app_context.push()
+        self.addCleanup(app_context.pop)
+        self.addCleanup(db.session.remove)
+
         db.session.rollback()
-        User.query.delete()
-        Quiz.query.delete()
-        QuizAttempt.query.delete()
+        db.session.execute(delete(User))
+        db.session.execute(delete(Quiz))
+        db.session.execute(delete(QuizAttempt))
 
         self.testuser = User.signup(username="setupuser",
                                     password="testuser")
                                 
         add_questions('test/test_quiz_questions.csv', 'test family')
-        quiz = Quiz.query.first()
+        quiz = db.session.scalars(select(Quiz)).first()
 
         attempt = QuizAttempt(user_id=self.testuser.id, quiz_id=quiz.id, num_correct=1)
         db.session.add(attempt)

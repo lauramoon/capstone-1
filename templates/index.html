@@ -13,7 +13,7 @@
         {% if quizzes | length > 4 %} {# (for tests with few or no quizzes) #}
         {% for i in range(3 if g.user else 5) %}
         <p><a href="/quiz/{{quizzes[i].id}}" class="btn waves-effect waves-light">
-            {{quizzes[i].family}} Quiz {{quizzes[i].num_by_family}}
+            {{quizzes[i].family}} Quiz {{quizzes[i].id}}
         </a></p>
         {% endfor %}
         {% endif %}
